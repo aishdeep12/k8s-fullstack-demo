@@ -1,0 +1,13 @@
+# Run both containers on your laptop before Kubernetes:  docker compose up --build
+# Then open http://localhost:8080
+services:
+  backend:            # this name is what the frontend's nginx calls: http://backend:8000
+    build: ./backend
+    environment:
+      APP_VERSION: local
+  frontend:
+    build: ./frontend
+    ports:
+      - "8081:8080"
+    depends_on:
+      - backend

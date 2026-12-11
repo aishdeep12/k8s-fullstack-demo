@@ -1,0 +1,51 @@
+# Backend: 2 FastAPI pods behind a Service named "backend"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: demo
+  labels: { app: backend, tier: api }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: backend }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }   # zero-downtime deploys
+  template:
+    metadata:
+      labels: { app: backend, tier: api }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: backend
+          image: backend            # replaced by kustomization.yaml -> ghcr.io/.../demo-backend:<tag>
+          ports:
+            - { name: http, containerPort: 8000 }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+          readinessProbe:           # no traffic until the API answers
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:            # restart if it stops answering
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend                     # <- the frontend reaches the API at http://backend:8000
+  namespace: demo
+  labels: { app: backend }
+spec:
+  selector: { app: backend }        # sends traffic to every Ready pod with this label
+  ports:
+    - { name: http, port: 8000, targetPort: http }

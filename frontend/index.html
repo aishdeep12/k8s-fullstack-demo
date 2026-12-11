@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K8s Fullstack Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0;
+           min-height: 100vh; display: grid; place-items: center; }
+    main { max-width: 560px; padding: 32px; text-align: center; }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    .sub { color: #94a3b8; margin-top: 0; }
+    blockquote { font-size: 1.3rem; margin: 32px 0 16px; min-height: 3.2em; }
+    button { background: #2dd4bf; color: #0f172a; border: 0; border-radius: 8px;
+             padding: 10px 20px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    table { margin: 24px auto 0; border-collapse: collapse; color: #94a3b8; font-size: .9rem; }
+    td { padding: 4px 12px; text-align: left; }
+    td:first-child { color: #64748b; }
+    .err { color: #f87171; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>K8s Fullstack Demo</h1>
+  <p class="sub">Frontend pod → backend Service → backend pods</p>
+  <blockquote id="quote">Loading…</blockquote>
+  <button id="next">Another quote</button>
+  <table>
+    <tr><td>Answered by backend pod</td><td id="pod">–</td></tr>
+    <tr><td>Backend version</td><td id="version">–</td></tr>
+    <tr><td>Served by frontend pod</td><td id="fe">__FRONTEND_POD__</td></tr>
+  </table>
+</main>
+<script>
+  // The browser calls /api on the SAME host. The frontend's nginx forwards /api/* to the
+  // backend Service, so the browser never needs to know where the backend lives.
+  async function load() {
+    const q = document.getElementById('quote');
+    try {
+      const r = await fetch('/api/quote');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      q.textContent = '“' + d.quote + '”';
+      q.className = '';
+      document.getElementById('pod').textContent = d.pod;
+      document.getElementById('version').textContent = d.version;
+    } catch (e) {
+      q.textContent = 'Backend unreachable: ' + e.message;
+      q.className = 'err';
+    }
+  }
+  document.getElementById('next').onclick = load;
+  load();
+</script>
+</body>
+</html>

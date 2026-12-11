@@ -1,0 +1,13 @@
+# Tells Prometheus to scrape /metrics from every backend pod every 15 seconds
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend
+  namespace: demo
+spec:
+  selector:
+    matchLabels: { app: backend }     # the backend Service's label
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

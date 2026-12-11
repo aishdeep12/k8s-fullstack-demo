@@ -1,0 +1,16 @@
+# Argo CD renders this folder with Kustomize.
+# CI rewrites the two newTag values after every successful build — that commit IS the deployment.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - backend.yaml
+  - frontend.yaml
+  - ingress.yaml
+images:
+  - name: backend
+    newName: ghcr.io/aishdeep12/demo-backend
+    newTag: latest
+  - name: frontend
+    newName: ghcr.io/aishdeep12/demo-frontend
+    newTag: latest

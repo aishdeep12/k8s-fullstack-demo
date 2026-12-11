@@ -1,0 +1,27 @@
+# Values for the prometheus-community/kube-prometheus-stack Helm chart, sized for a laptop.
+# Installs Prometheus, Alertmanager, Grafana (with Kubernetes dashboards),
+# kube-state-metrics (pod status, restarts) and node-exporter (node CPU/memory).
+grafana:
+  adminPassword: admin123            # local practice only — change it for anything real
+  defaultDashboardsTimezone: browser
+
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+    # Pick up ServiceMonitors and PrometheusRules from every namespace (including "demo")
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+
+# kind doesn't expose these control-plane endpoints; disabling avoids fake "target down" alerts
+kubeEtcd:              { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler:         { enabled: false }
+kubeProxy:             { enabled: false }

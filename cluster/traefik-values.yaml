@@ -1,0 +1,20 @@
+# Traefik ingress controller for kind (ingress-nginx was retired in March 2026).
+# Runs on the control-plane node and binds its ports 80/443, which kind maps to your laptop.
+deployment:
+  replicas: 1
+nodeSelector:
+  ingress-ready: "true"
+tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+service:
+  type: ClusterIP
+ports:
+  web:
+    hostPort: 80
+  websecure:
+    hostPort: 443
+ingressClass:
+  enabled: true
+  isDefaultClass: true

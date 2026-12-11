@@ -1,0 +1,48 @@
+# Alert rules for the demo app. View them in Prometheus (Alerts tab) and Grafana (Alerting).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: demo-alerts
+  namespace: demo
+spec:
+  groups:
+    - name: demo.pods
+      rules:
+        - alert: DemoPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="demo"}[15m]) > 2
+          for: 1m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.pod }} restarted more than 2 times in 15 minutes"
+
+        - alert: DemoPodNotReady
+          expr: sum by (pod) (kube_pod_status_ready{namespace="demo", condition="false"}) > 0
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.pod }} has not been Ready for 5 minutes"
+
+        - alert: DemoDeploymentDown
+          expr: kube_deployment_status_replicas_available{namespace="demo"} < 1
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.deployment }} has no available pods"
+
+        - alert: DemoBackendErrors
+          expr: |
+            sum(rate(demo_http_requests_total{status=~"5.."}[5m]))
+              / sum(rate(demo_http_requests_total[5m])) > 0.05
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "More than 5% of backend requests are failing"
+
+        - alert: DemoHighMemory
+          expr: |
+            sum by (pod) (container_memory_working_set_bytes{namespace="demo", container!=""})
+              / sum by (pod) (kube_pod_container_resource_limits{namespace="demo", resource="memory"}) > 0.85
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.pod }} is above 85% of its memory limit"
