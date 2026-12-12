@@ -10,7 +10,7 @@ resources:
 images:
   - name: backend
     newName: ghcr.io/aishdeep12/demo-backend
-    newTag: latest
+    newTag: 82ebb54
   - name: frontend
     newName: ghcr.io/aishdeep12/demo-frontend
-    newTag: latest
+    newTag: 82ebb54
