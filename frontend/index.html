@@ -17,6 +17,10 @@
     td { padding: 4px 12px; text-align: left; }
     td:first-child { color: #64748b; }
     .err { color: #f87171; }
+    .job { margin-top: 36px; padding-top: 20px; border-top: 1px solid #334155; }
+    .job h2 { font-size: 1rem; margin: 0 0 4px; }
+    #jobstatus { min-height: 1.4em; margin-top: 12px; color: #cbd5e1; }
+    button:disabled { opacity: .5; cursor: wait; }
   </style>
 </head>
 <body>
@@ -30,6 +34,13 @@
     <tr><td>Backend version</td><td id="version">–</td></tr>
     <tr><td>Served by frontend pod</td><td id="fe">__FRONTEND_POD__</td></tr>
   </table>
+
+  <section class="job">
+    <h2>Background job</h2>
+    <p class="sub">Backend pod → Redis queue → Dramatiq worker pod</p>
+    <button id="runjob">Run a 5-second job</button>
+    <div id="jobstatus"></div>
+  </section>
 </main>
 <script>
   // The browser calls /api on the SAME host. The frontend's nginx forwards /api/* to the
@@ -51,6 +62,43 @@
   }
   document.getElementById('next').onclick = load;
   load();
+
+  // Background job: POST queues it and returns at once; we then poll until a worker finishes it.
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.getElementById('runjob').onclick = async () => {
+    const btn = document.getElementById('runjob');
+    const out = document.getElementById('jobstatus');
+    btn.disabled = true;
+    out.className = '';
+    try {
+      out.textContent = 'Queueing…';
+      const r = await fetch('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seconds: 5 }),
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const queued = await r.json();
+      out.textContent = 'Queued by backend pod ' + queued.queued_by + '…';
+      for (let i = 0; i < 60; i++) {
+        await sleep(1000);
+        const s = await fetch('/api/jobs/' + queued.id);
+        if (!s.ok) throw new Error('HTTP ' + s.status);
+        const job = await s.json();
+        if (job.status === 'running') out.textContent = 'Running on worker pod ' + job.worker + '…';
+        if (job.status === 'done') {
+          out.textContent = 'Done: ' + job.result + ' (worker pod ' + job.worker + ')';
+          return;
+        }
+      }
+      throw new Error('timed out waiting for a worker');
+    } catch (e) {
+      out.textContent = 'Job failed: ' + e.message;
+      out.className = 'err';
+    } finally {
+      btn.disabled = false;
+    }
+  };
 </script>
 </body>
 </html>

@@ -21,6 +21,8 @@ spec:
       containers:
         - name: backend
           image: backend            # replaced by kustomization.yaml -> ghcr.io/.../demo-backend:<tag>
+          env:
+            - { name: REDIS_URL, value: "redis://redis:6379/0" }   # where to queue jobs
           ports:
             - { name: http, containerPort: 8000 }
           resources:

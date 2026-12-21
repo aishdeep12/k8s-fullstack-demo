@@ -1,10 +1,26 @@
 # Run both containers on your laptop before Kubernetes:  docker compose up --build
-# Then open http://localhost:8080
+# Then open http://localhost:8081
 services:
+  redis:              # the message broker; backend and worker reach it at redis://redis:6379
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
   backend:            # this name is what the frontend's nginx calls: http://backend:8000
     build: ./backend
     environment:
       APP_VERSION: local
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+
+  worker:             # same image as the backend, but runs the Dramatiq worker
+    build: ./backend
+    command: ["dramatiq", "app.tasks", "--processes", "1", "--threads", "4"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+
   frontend:
     build: ./frontend
     ports:
