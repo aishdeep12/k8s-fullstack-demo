@@ -3,4 +3,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
-node_modules/
+node_modules/.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+venv/
