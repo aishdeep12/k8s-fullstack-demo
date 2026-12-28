@@ -46,3 +46,13 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "{{ $labels.pod }} is above 85% of its memory limit"
+
+    - name: demo.queue
+      rules:
+        - alert: DemoQueueBacklog
+          # every backend pod reports the same shared queue, so take the max, not the sum
+          expr: max(demo_queue_depth) > 20
+          for: 2m
+          labels: { severity: warning }
+          annotations:
+            summary: "More than 20 jobs have been waiting in the queue for 2 minutes (are the workers running?)"

@@ -6,6 +6,8 @@ resources:
   - namespace.yaml
   - backend.yaml
   - frontend.yaml
+  - redis.yaml
+  - worker.yaml
   - ingress.yaml
 images:
   - name: backend

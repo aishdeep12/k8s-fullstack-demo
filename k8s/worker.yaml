@@ -1,0 +1,39 @@
+# Worker: runs the SAME image as the backend, but starts the Dramatiq worker instead of the web server.
+# No Service and no Ingress: nobody calls a worker. It pulls jobs from Redis by itself.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: demo
+  labels: { app: worker, tier: worker }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: worker }
+  strategy:
+    rollingUpdate: { maxUnavailable: 1, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: worker, tier: worker }
+    spec:
+      terminationGracePeriodSeconds: 30   # on shutdown, let a running job finish (up to 30s)
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: worker
+          image: backend                  # same placeholder as backend.yaml -> same image and tag
+          command: ["dramatiq", "app.tasks", "--processes", "1", "--threads", "4"]
+          env:
+            - { name: REDIS_URL, value: "redis://redis:6379/0" }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
